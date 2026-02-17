@@ -46,11 +46,11 @@ export default function EventsPage() {
                     <div className="flex items-center gap-2">
                       <Badge
                         className={`text-xs capitalize ${
-                          event.status === 'completed'
-                            ? 'bg-green-500/20 text-green-700 dark:text-green-400'
-                            : event.status === 'in_progress'
+                          event.status === 'planning'
+                            ? 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400'
+                            : event.status === 'in-progress'
                             ? 'bg-blue-500/20 text-blue-700 dark:text-blue-400'
-                            : 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400'
+                            : 'bg-red-500/20 text-red-700 dark:text-red-400'
                         }`}
                       >
                         {event.status}
