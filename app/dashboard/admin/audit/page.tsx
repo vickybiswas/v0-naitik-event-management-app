@@ -13,11 +13,15 @@ export default function AuditTrailPage() {
   const audits = data?.audits || [];
   const users = data?.users || [];
   const tasks = data?.tasks || [];
+  const roles = data?.roles || [];
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Check admin access
-  if (user?.access_level !== 'global') {
+  // Get user's role and check admin access
+  const userRole = user ? roles.find((r) => r.id === user.role_id) : null;
+  const isAdmin = userRole?.access_level === 'global';
+
+  if (!isAdmin) {
     return (
       <div className="flex-1 overflow-auto bg-background p-8">
         <div className="flex items-center gap-4 p-6 bg-destructive/10 border border-destructive/30 rounded-lg">
