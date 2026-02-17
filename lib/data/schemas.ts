@@ -111,7 +111,7 @@ export const NotificationSchema = z.object({
   created_at: z.string().datetime(),
 });
 
-// Types derived from Zod schemas (matches TypeScript types exactly)
+// Types from zod-inferred schemas (for reference, using types.ts as source of truth)
 export type User = z.infer<typeof UserSchema>;
 export type Permission = z.infer<typeof PermissionSchema>;
 export type Role = z.infer<typeof RoleSchema>;
@@ -120,6 +120,7 @@ export type Workflow = z.infer<typeof WorkflowSchema>;
 export type Task = z.infer<typeof TaskSchema>;
 export type Audit = z.infer<typeof AuditSchema>;
 export type Notification = z.infer<typeof NotificationSchema>;
+export type DAGDefinition = z.infer<typeof DAGDefinitionSchema>;
 
 // Batch validation schemas
 export const UsersCollectionSchema = z.array(UserSchema);

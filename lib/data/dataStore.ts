@@ -5,7 +5,6 @@
  */
 
 import { create } from 'zustand';
-import { subscribeWithSelector } from 'zustand/react';
 import * as schemas from './schemas';
 import { generateMockData } from './mockDataGenerator';
 import type * as Types from './types';
@@ -62,8 +61,7 @@ interface DataStore {
   addNotification: (notification: Omit<Types.Notification, 'id' | 'created_at'>) => void;
 }
 
-export const useDataStore = create<DataStore>()(
-  subscribeWithSelector((set, get) => ({
+export const useDataStore = create<DataStore>((set, get) => ({
     // Initial state
     users: [],
     roles: [],
@@ -353,5 +351,5 @@ export const useDataStore = create<DataStore>()(
         notifications: [...get().notifications, newNotification],
       });
     },
-  }))
+  })
 );
