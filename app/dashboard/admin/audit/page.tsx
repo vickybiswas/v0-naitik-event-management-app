@@ -17,6 +17,21 @@ export default function AuditTrailPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  // Filter and sort audits (must be before conditional return)
+  const filteredAudits = useMemo(() => {
+    let result = audits.filter((audit) =>
+      audit.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      audit.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      audit.remarks.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return result.sort((a, b) => {
+      const timeA = new Date(a.timestamp).getTime();
+      const timeB = new Date(b.timestamp).getTime();
+      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
+    });
+  }, [audits, searchTerm, sortOrder]);
+
   // Get user's role and check admin access
   const userRole = user ? roles.find((r) => r.id === user.role_id) : null;
   const isAdmin = userRole?.access_level === 'global';
@@ -34,21 +49,6 @@ export default function AuditTrailPage() {
       </div>
     );
   }
-
-  // Filter and sort audits
-  const filteredAudits = useMemo(() => {
-    let result = audits.filter((audit) =>
-      audit.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      audit.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      audit.remarks.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    return result.sort((a, b) => {
-      const timeA = new Date(a.timestamp).getTime();
-      const timeB = new Date(b.timestamp).getTime();
-      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
-    });
-  }, [audits, searchTerm, sortOrder]);
 
   return (
     <div className="flex-1 overflow-auto bg-background">

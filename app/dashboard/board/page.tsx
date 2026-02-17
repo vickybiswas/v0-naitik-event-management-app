@@ -86,30 +86,30 @@ export default function KanbanBoardPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-background">
-      <div className="p-8 space-y-6">
-        {/* Header */}
-        <div className="space-y-4">
-          <h1 className="text-3xl font-bold text-foreground">Task Kanban Board</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-foreground/60">Filter by Event:</span>
-            <select
-              value={selectedEventId}
-              onChange={(e) => setSelectedEventId(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-border bg-background text-foreground"
-            >
-              <option value="">All Events</option>
-              {activeEvents.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </select>
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <div className="flex-1 overflow-auto bg-background">
+        <div className="p-8 space-y-6">
+          {/* Header */}
+          <div className="space-y-4">
+            <h1 className="text-3xl font-bold text-foreground">Task Kanban Board</h1>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-foreground/60">Filter by Event:</span>
+              <select
+                value={selectedEventId}
+                onChange={(e) => setSelectedEventId(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-border bg-background text-foreground"
+              >
+                <option value="">All Events</option>
+                {activeEvents.map((event) => (
+                  <option key={event.id} value={event.id}>
+                    {event.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
 
-        {/* Kanban Board with Drag-Drop */}
-        <DragDropContext onDragEnd={handleDragEnd}>
+          {/* Kanban Board with Drag-Drop */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pb-4">
             {statusOrder.map((status) => (
               <div key={status} className="space-y-4">
@@ -234,6 +234,7 @@ export default function KanbanBoardPage() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </DragDropContext>
   );
 }
