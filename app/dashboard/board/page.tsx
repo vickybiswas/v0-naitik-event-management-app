@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
-const statusOrder = ['pending', 'in_progress', 'completed', 'blocked'];
+const statusOrder = ['pending', 'in-progress', 'on-hold', 'completed'];
 const statusColors = {
   pending: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400',
-  in_progress: 'bg-blue-500/20 text-blue-700 dark:text-blue-400',
+  'in-progress': 'bg-blue-500/20 text-blue-700 dark:text-blue-400',
+  'on-hold': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
   completed: 'bg-green-500/20 text-green-700 dark:text-green-400',
-  blocked: 'bg-red-500/20 text-red-700 dark:text-red-400',
 };
 
 export default function KanbanBoardPage() {

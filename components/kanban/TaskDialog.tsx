@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { Task, TaskStatus } from '@/lib/data/types';
+import type { Task, Notification } from '@/lib/types/generated';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import {
   Dialog,
   DialogContent,

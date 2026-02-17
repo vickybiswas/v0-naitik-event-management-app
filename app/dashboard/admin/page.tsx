@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, Lock, CheckSquare, BarChart3, AlertCircle } from 'lucide-react';
 

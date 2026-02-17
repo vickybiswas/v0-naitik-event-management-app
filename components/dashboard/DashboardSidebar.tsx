@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { useMemo } from 'react';
 import { LayoutGrid, KanbanSquare, Settings, Users, BarChart3, Archive } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,6 +23,7 @@ export function DashboardSidebar() {
     { href: '/dashboard', label: 'Overview', icon: LayoutGrid },
     { href: '/dashboard/board', label: 'Kanban Board', icon: KanbanSquare },
     { href: '/dashboard/events', label: 'Events', icon: Archive },
+    { href: '/dashboard/settings', label: 'Settings', icon: Settings },
   ];
 
   const adminNavItems = [

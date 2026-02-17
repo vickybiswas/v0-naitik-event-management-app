@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth/authContext'
-import { DataProvider } from '@/lib/data/dataContext'
+import { DataProvider } from '@/lib/contexts/DataContext'
 import './globals.css'
 
 const _geist = Geist({ subsets: ["latin"] });

@@ -5,26 +5,24 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { Calendar, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isLoading, login } = useAuth();
-  const { users, roles } = useData();
+  const { user, isLoading: authLoading, login } = useAuth();
+  const { users, roles, loading: dataLoading } = useData();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isLoading = authLoading || dataLoading;
+
   // Redirect if already logged in
   useEffect(() => {
-    if (user && !isLoading) {
-      if (user.access_level === 'global') {
-        router.push('/dashboard/admin');
-      } else {
-        router.push('/dashboard');
-      }
+    if (user && !authLoading) {
+      router.push('/dashboard');
     }
-  }, [user, isLoading, router]);
+  }, [user, authLoading, router]);
 
   if (isLoading) {
     return (
@@ -75,7 +73,7 @@ export default function LoginPage() {
             ) : (
               <div className="space-y-3">
                 {users.map((u) => {
-                  const userRole = roles.find((r) => r.id === 'role-0001'); // Get appropriate role
+                  const userRole = roles.find((r) => r.id === u.role_id);
                   return (
                     <button
                       key={u.id}
@@ -88,7 +86,7 @@ export default function LoginPage() {
                           <p className="font-semibold text-foreground group-hover:text-primary transition">{u.name}</p>
                           <p className="text-sm text-foreground/60">{u.email}</p>
                           <p className="text-xs text-primary mt-2">
-                            {u.access_level === 'global' ? 'Global Access' : 'Event Access'}
+                            {userRole?.name || 'User'}
                           </p>
                         </div>
                         {isSubmitting && selectedUserId === u.id && (

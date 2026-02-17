@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Users } from 'lucide-react';
@@ -17,7 +17,7 @@ export default function EventsPage() {
         event,
         totalTasks: eventTasks.length,
         completedTasks: eventTasks.filter((t) => t.status === 'completed').length,
-        inProgressTasks: eventTasks.filter((t) => t.status === 'in_progress').length,
+        inProgressTasks: eventTasks.filter((t) => t.status === 'in-progress').length,
         assignedUsers: new Set(eventTasks.map((t) => t.assigned_user_id)).size,
       };
     });

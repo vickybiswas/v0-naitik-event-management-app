@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { useMemo } from 'react';
-import { Calendar, LogOut, Bell } from 'lucide-react';
+import { Calendar, LogOut, Bell, Settings } from 'lucide-react';
 
 export function DashboardNav() {
   const router = useRouter();
@@ -38,6 +38,12 @@ export function DashboardNav() {
             )}
           </button>
         </div>
+
+        <Link href="/dashboard/settings">
+          <Button variant="ghost" size="icon" className="text-foreground/70 hover:text-foreground">
+            <Settings className="w-5 h-5" />
+          </Button>
+        </Link>
 
         <div className="flex items-center gap-3 pl-4 border-l border-border">
           <div className="text-right">

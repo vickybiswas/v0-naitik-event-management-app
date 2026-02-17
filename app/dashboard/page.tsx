@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/data/dataContext';
+import { useData } from '@/lib/contexts/DataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart3, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
@@ -17,7 +17,7 @@ export default function DashboardPage() {
     const userTasks = tasks.filter((t) => t.assigned_user_id === user.id);
     return {
       total: userTasks.length,
-      inProgress: userTasks.filter((t) => t.status === 'in_progress').length,
+      inProgress: userTasks.filter((t) => t.status === 'in-progress').length,
       completed: userTasks.filter((t) => t.status === 'completed').length,
       pending: userTasks.filter((t) => t.status === 'pending').length,
     };

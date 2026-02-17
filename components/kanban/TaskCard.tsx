@@ -1,7 +1,7 @@
 'use client';
 
-import type { Task } from '@/lib/data/types';
-import { useData } from '@/lib/data/dataContext';
+import type { Task } from '@/lib/types/generated';
+import { useData } from '@/lib/contexts/DataContext';
 import { useMemo } from 'react';
 import { ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 
