@@ -1,9 +1,13 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { useData } from '@/lib/contexts/DataContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { X } from 'lucide-react';
 
 const statusOrder = ['pending', 'in-progress', 'on-hold', 'completed'];
 const statusColors = {
@@ -52,8 +56,26 @@ export default function KanbanBoardPage() {
 
   const selectedTaskData = tasks.find((t) => t.id === selectedTask);
 
+  const handleDragEnd = (result: DropResult) => {
+    const { source, destination, draggableId } = result;
+    
+    if (!destination) return;
+    if (source.droppableId === destination.droppableId && source.index === destination.index) return;
+
+    // Get the new status from the destination droppable
+    const newStatus = destination.droppableId;
+    const task = tasks.find((t) => t.id === draggableId);
+    
+    if (task && updateTask) {
+      updateTask(draggableId, {
+        status: newStatus as any,
+        remarks: `Moved from ${task.status}`,
+      });
+    }
+  };
+
   const handleStatusChange = (newStatus: string) => {
-    if (selectedTask) {
+    if (selectedTask && updateTask) {
       updateTask(selectedTask, {
         status: newStatus as any,
         remarks: remarks || 'Status updated',
@@ -65,7 +87,7 @@ export default function KanbanBoardPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-background">
-      <div className="p-8 space-y-6 max-w-full">
+      <div className="p-8 space-y-6">
         {/* Header */}
         <div className="space-y-4">
           <h1 className="text-3xl font-bold text-foreground">Task Kanban Board</h1>
@@ -86,79 +108,109 @@ export default function KanbanBoardPage() {
           </div>
         </div>
 
-        {/* Kanban Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto pb-4">
-          {statusOrder.map((status) => (
-            <div key={status} className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-foreground capitalize">{status.replace('_', ' ')}</h2>
-                <span className="px-2 py-1 text-xs bg-muted text-foreground/70 rounded">{tasksByStatus[status].length}</span>
-              </div>
+        {/* Kanban Board with Drag-Drop */}
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pb-4">
+            {statusOrder.map((status) => (
+              <div key={status} className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-semibold text-foreground capitalize">{status.replace('-', ' ')}</h2>
+                  <span className="px-2 py-1 text-xs bg-muted text-foreground/70 rounded">{tasksByStatus[status].length}</span>
+                </div>
 
-              <div className="space-y-3 min-h-96 p-4 bg-muted/30 rounded-lg border border-border">
-                {tasksByStatus[status].length === 0 ? (
-                  <div className="flex items-center justify-center h-32 text-foreground/40">
-                    <p className="text-sm">No tasks</p>
-                  </div>
-                ) : (
-                  tasksByStatus[status].map((task) => {
-                    const event = events.find((e) => e.id === task.event_id);
-                    return (
-                      <Card
-                        key={task.id}
-                        className="cursor-pointer hover:shadow-md transition border-l-4 border-l-primary"
-                        onClick={() => setSelectedTask(task.id)}
-                      >
-                        <CardContent className="p-4 space-y-2">
-                          <p className="font-semibold text-foreground text-sm">{task.name}</p>
-                          <p className="text-xs text-foreground/60">{event?.name || 'Unknown Event'}</p>
-                          <div className="flex items-center justify-between pt-2">
-                            <span
-                              className={`px-2 py-0.5 text-xs font-medium rounded capitalize ${statusColors[status as keyof typeof statusColors]}`}
-                            >
-                              {task.status}
-                            </span>
-                            {task.dependencies.length > 0 && (
-                              <span className="text-xs text-foreground/50">Dependencies: {task.dependencies.length}</span>
+                <Droppable droppableId={status}>
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={`space-y-3 min-h-96 p-4 rounded-lg border-2 transition ${
+                        snapshot.isDraggingOver
+                          ? 'bg-primary/10 border-primary/50'
+                          : 'bg-muted/30 border-border'
+                      }`}
+                    >
+                      {tasksByStatus[status].map((task, index) => {
+                        const event = events.find((e) => e.id === task.event_id);
+                        return (
+                          <Draggable key={task.id} draggableId={task.id} index={index}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className={`transition ${snapshot.isDragging ? 'opacity-50' : ''}`}
+                              >
+                                <Card
+                                  onClick={() => setSelectedTask(task.id)}
+                                  className="cursor-pointer hover:shadow-md transition border-l-4 border-l-primary hover:bg-card/80"
+                                >
+                                  <CardContent className="p-4 space-y-2">
+                                    <p className="font-semibold text-foreground text-sm line-clamp-2">{task.name}</p>
+                                    <p className="text-xs text-foreground/60">{event?.name || 'Unknown Event'}</p>
+                                    <div className="flex items-center justify-between pt-2">
+                                      <span className={`px-2 py-0.5 text-xs font-medium rounded capitalize ${statusColors[status as keyof typeof statusColors]}`}>
+                                        {task.status}
+                                      </span>
+                                      {task.dependencies && task.dependencies.length > 0 && (
+                                        <span className="text-xs text-foreground/50">Deps: {task.dependencies.length}</span>
+                                      )}
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              </div>
                             )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })
-                )}
+                          </Draggable>
+                        );
+                      })}
+                      {tasksByStatus[status].length === 0 && (
+                        <div className="flex items-center justify-center h-32 text-foreground/40">
+                          <p className="text-sm">No tasks</p>
+                        </div>
+                      )}
+                      {provided.placeholder}
+                    </div>
+                  )}
+                </Droppable>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </DragDropContext>
+      </div>
 
-        {/* Task Details Panel */}
-        {selectedTask && selectedTaskData && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Task Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+      {/* Task Details Modal */}
+      <Dialog open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Task Details</DialogTitle>
+            <DialogDescription>{selectedTaskData?.name}</DialogDescription>
+          </DialogHeader>
+          {selectedTaskData && (
+            <div className="space-y-4">
               <div>
-                <p className="text-sm text-foreground/60">Task Name</p>
-                <p className="font-semibold text-foreground">{selectedTaskData.name}</p>
+                <label className="text-sm font-medium text-foreground">Task Name</label>
+                <p className="text-foreground mt-1">{selectedTaskData.name}</p>
               </div>
               <div>
-                <p className="text-sm text-foreground/60">Current Remarks</p>
-                <p className="text-foreground">{selectedTaskData.remarks}</p>
+                <label className="text-sm font-medium text-foreground">Current Status</label>
+                <p className="text-foreground mt-1 capitalize">{selectedTaskData.status.replace('-', ' ')}</p>
               </div>
+              {selectedTaskData.remarks && (
+                <div>
+                  <label className="text-sm font-medium text-foreground">Remarks</label>
+                  <p className="text-foreground/70 mt-1 text-sm">{selectedTaskData.remarks}</p>
+                </div>
+              )}
               <div>
-                <label className="text-sm text-foreground/60">Update Remarks</label>
-                <input
-                  type="text"
+                <label className="text-sm font-medium text-foreground">Add Remarks</label>
+                <Textarea
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Add remarks for status update"
-                  className="w-full px-3 py-2 mt-1 rounded-lg border border-border bg-background text-foreground placeholder:text-foreground/40"
+                  placeholder="Add notes for this update..."
+                  className="mt-2 min-h-20"
                 />
               </div>
-              <div className="space-y-2 pt-4 border-t border-border">
-                <p className="text-sm text-foreground/60">Change Status To</p>
+              <div className="space-y-2 border-t border-border pt-4">
+                <label className="text-sm font-medium text-foreground">Change Status</label>
                 <div className="flex flex-wrap gap-2">
                   {statusOrder
                     .filter((s) => s !== selectedTaskData.status)
@@ -170,7 +222,7 @@ export default function KanbanBoardPage() {
                         variant="outline"
                         className="capitalize"
                       >
-                        Move to {status.replace('_', ' ')}
+                        {status.replace('-', ' ')}
                       </Button>
                     ))}
                 </div>
@@ -178,10 +230,10 @@ export default function KanbanBoardPage() {
               <Button onClick={() => setSelectedTask(null)} variant="ghost" className="w-full">
                 Close
               </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,18 +4,39 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/auth/authContext';
-import { useData } from '@/lib/contexts/DataContext';
-import { Calendar, Loader2 } from 'lucide-react';
+import { dataService } from '@/lib/services/dataService';
+import type { User, Role } from '@/lib/types/generated';
+import { Calendar, Loader2, LogIn } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, login } = useAuth();
-  const { users, roles, loading: dataLoading } = useData();
-  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [showDemoUsers, setShowDemoUsers] = useState(false);
 
-  const isLoading = authLoading || dataLoading;
+  // Initialize data on mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const data = dataService.getAllData('mock');
+        setUsers(data.users);
+        setRoles(data.roles);
+      } catch (err) {
+        console.error('Failed to load data:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadData();
+  }, []);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -24,7 +45,7 @@ export default function LoginPage() {
     }
   }, [user, authLoading, router]);
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -32,21 +53,41 @@ export default function LoginPage() {
     );
   }
 
-  const handleLogin = async (userId: string) => {
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    
+    if (!email || !password) {
+      setError('Please enter both email and password');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Find user by email and verify password (in demo, password = "demo")
+      const userData = users.find((u) => u.email === email && password === 'demo');
+      if (userData) {
+        login(userData.id, userData);
+      } else {
+        setError('Invalid email or password. Password for all demo users is "demo"');
+      }
+    } catch (err) {
+      setError('Login failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = (userId: string) => {
     const userData = users.find((u) => u.id === userId);
     if (userData) {
-      setIsSubmitting(true);
-      setSelectedUserId(userId);
-      setTimeout(() => {
-        login(userId, userData);
-        setIsSubmitting(false);
-      }, 500);
+      login(userId, userData);
     }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/50 flex flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-6">
         {/* Header */}
         <div className="text-center space-y-3">
           <div className="flex justify-center">
@@ -55,61 +96,108 @@ export default function LoginPage() {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-foreground">Naitik Event Management</h1>
-          <p className="text-foreground/60">Demo Login - Select Your Role</p>
+          <p className="text-foreground/60">Sign in to your account</p>
         </div>
 
-        {/* Login Card */}
+        {/* Login Card - Password Form */}
         <Card className="border border-border">
           <CardHeader>
-            <CardTitle>Select User Account</CardTitle>
-            <CardDescription>Choose a demo user to explore Naitik with different roles and permissions.</CardDescription>
+            <CardTitle>Login with Email</CardTitle>
+            <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {users.length === 0 ? (
-              <div className="text-center py-8">
-                <Loader2 className="w-6 h-6 text-primary animate-spin mx-auto mb-2" />
-                <p className="text-foreground/60">Loading user accounts...</p>
+          <CardContent>
+            <form onSubmit={handlePasswordLogin} className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Email</label>
+                <Input
+                  type="email"
+                  placeholder="alice@naitik.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
+                  className="w-full"
+                />
               </div>
-            ) : (
-              <div className="space-y-3">
-                {users.map((u) => {
-                  const userRole = roles.find((r) => r.id === u.role_id);
-                  return (
-                    <button
-                      key={u.id}
-                      onClick={() => handleLogin(u.id)}
-                      disabled={isSubmitting}
-                      className="w-full p-4 text-left border border-border rounded-lg hover:bg-card/50 hover:border-primary/50 transition disabled:opacity-50 disabled:cursor-not-allowed group"
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="space-y-1">
-                          <p className="font-semibold text-foreground group-hover:text-primary transition">{u.name}</p>
-                          <p className="text-sm text-foreground/60">{u.email}</p>
-                          <p className="text-xs text-primary mt-2">
-                            {userRole?.name || 'User'}
-                          </p>
-                        </div>
-                        {isSubmitting && selectedUserId === u.id && (
-                          <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Password</label>
+                <Input
+                  type="password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
+                  className="w-full"
+                />
+                <p className="text-xs text-foreground/50">Demo password: <strong>demo</strong></p>
               </div>
-            )}
+              {error && (
+                <div className="p-3 bg-destructive/10 border border-destructive/30 rounded text-sm text-destructive">
+                  {error}
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 mr-2" />
+                    Sign in
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Or Divider */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-px bg-border" />
+          <p className="text-xs text-foreground/50">Or continue as</p>
+          <div className="flex-1 h-px bg-border" />
+        </div>
+
+        {/* Demo Users Quick Select */}
+        <Card className="border border-border">
+          <CardHeader>
+            <CardTitle className="text-base">Demo Users</CardTitle>
+            <CardDescription>Select a demo account to explore different roles.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {users.map((u) => {
+                const userRole = roles.find((r) => r.id === u.role_id);
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => handleDemoLogin(u.id)}
+                    disabled={isSubmitting}
+                    className="w-full p-3 text-left border border-border rounded-lg hover:bg-card/50 hover:border-primary/50 transition disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                  >
+                    <p className="font-medium text-foreground">{u.name}</p>
+                    <p className="text-xs text-foreground/60">{userRole?.name || 'User'}</p>
+                  </button>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
 
         {/* Info */}
-        <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 space-y-2">
-          <p className="font-semibold text-sm text-foreground">Demo Information</p>
-          <ul className="text-sm text-foreground/70 space-y-1">
-            <li>• Alice (Event Manager) - Can manage tasks and view audit trails</li>
-            <li>• Bob (Coordinator) - Can create and edit tasks within events</li>
-            <li>• Charlie (Executor) - Can update task status and add remarks</li>
-            <li>• Diana (Admin) - Full access to all features and settings</li>
-            <li>• Evan (Viewer) - Read-only access to tasks and events</li>
+        <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 space-y-2 text-sm">
+          <p className="font-semibold text-foreground">Demo Accounts Available:</p>
+          <ul className="text-foreground/70 space-y-1">
+            <li>• <strong>Alice</strong> (Event Manager)</li>
+            <li>• <strong>Bob</strong> (Coordinator)</li>
+            <li>• <strong>Charlie</strong> (Executor)</li>
+            <li>• <strong>Diana</strong> (Admin)</li>
+            <li>• <strong>Evan</strong> (Viewer)</li>
           </ul>
         </div>
       </div>
