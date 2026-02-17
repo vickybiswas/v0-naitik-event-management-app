@@ -236,7 +236,6 @@ export default function KanbanBoardPage() {
           )}
         </DialogContent>
       </Dialog>
-    </DragDropContext>
     </>
   );
 }
