@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/authContext';
+import { DataProvider } from '@/lib/contexts/DataContext';
 import { DashboardNav } from '@/components/dashboard/DashboardNav';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 
@@ -26,12 +27,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-background flex flex-col">
-      <DashboardNav />
-      <div className="flex flex-1 overflow-hidden">
-        <DashboardSidebar />
-        <main className="flex-1 overflow-auto">{children}</main>
+    <DataProvider>
+      <div className="h-screen overflow-hidden bg-background flex flex-col">
+        <DashboardNav />
+        <div className="flex flex-1 overflow-hidden">
+          <DashboardSidebar />
+          <main className="flex-1 overflow-auto">{children}</main>
+        </div>
       </div>
-    </div>
+    </DataProvider>
   );
 }
