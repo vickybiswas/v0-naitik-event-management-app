@@ -22,8 +22,8 @@ export default function KanbanBoardPage() {
   const data = useData();
   const tasks = data?.tasks || [];
   const events = data?.events || [];
-  const audit = data?.audit || [];
   const updateTask = data?.updateTask;
+  const addAuditEntry = data?.addAuditEntry;
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [remarks, setRemarks] = useState('');
@@ -60,49 +60,45 @@ export default function KanbanBoardPage() {
   const selectedTaskData = tasks.find((t) => t.id === selectedTask);
 
   const handleStatusChange = (newStatus: string) => {
-    if (selectedTask && updateTask && user) {
+    if (selectedTask && updateTask && user && addAuditEntry) {
       const task = tasks.find((t) => t.id === selectedTask);
-      const auditEntry = {
-        id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        task_id: selectedTask,
-        action: 'status_changed' as const,
-        user_id: user.id,
-        remarks: remarks || `Status changed from ${task?.status} to ${newStatus}`,
-        timestamp: new Date().toISOString(),
-      };
       
-      // Update task with new status and add audit entry
+      // Add audit entry
+      addAuditEntry({
+        task_id: selectedTask,
+        action: 'status_changed',
+        user_id: user.id,
+        old_value: task?.status,
+        new_value: newStatus,
+        remarks: remarks || `Status changed from ${task?.status} to ${newStatus}`,
+      });
+      
+      // Update task with new status
       updateTask(selectedTask, {
         status: newStatus as any,
         remarks: remarks || `Status changed to ${newStatus}`,
       });
-      
-      // Log to audit trail in memory
-      console.log('[v0] Audit entry created:', auditEntry);
     }
   };
 
   const handleSave = async () => {
-    if (selectedTask && updateTask && user && remarks.trim()) {
+    if (selectedTask && updateTask && user && remarks.trim() && addAuditEntry) {
       setIsSaving(true);
       try {
         const task = tasks.find((t) => t.id === selectedTask);
-        const auditEntry = {
-          id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        
+        // Add audit entry for comment
+        addAuditEntry({
           task_id: selectedTask,
-          action: 'comment_added' as const,
+          action: 'comment_added',
           user_id: user.id,
           remarks,
-          timestamp: new Date().toISOString(),
-        };
+        });
         
         // Update task with new remarks
         await updateTask(selectedTask, {
           remarks,
         });
-        
-        // Log to audit trail in memory
-        console.log('[v0] Audit entry created:', auditEntry);
         
         // Close and reset
         setSelectedTask(null);

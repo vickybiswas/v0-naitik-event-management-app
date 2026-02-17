@@ -17,6 +17,7 @@ interface DataContextType {
   setLiveMode: (live: boolean) => void;
   updateTask: (id: string, updates: Partial<Types.Task>) => Promise<Types.Task | null>;
   createEvent: (data: Omit<Types.Event, 'id' | 'created_at' | 'updated_at'>) => Promise<Types.Event | null>;
+  addAuditEntry: (entry: Omit<Types.Audit, 'id' | 'timestamp'>) => void;
   refetchData: () => Promise<void>;
 }
 
@@ -89,6 +90,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return result;
   };
 
+  const handleAddAuditEntry = (entry: Omit<Types.Audit, 'id' | 'timestamp'>) => {
+    const newAuditEntry: Types.Audit = {
+      ...entry,
+      id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      timestamp: new Date().toISOString(),
+    };
+    setAudit([...audit, newAuditEntry]);
+    console.log('[v0] Audit entry added:', newAuditEntry);
+  };
+
   return (
     <DataContext.Provider
       value={{
@@ -104,6 +115,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setLiveMode: handleSetLiveMode,
         updateTask: handleUpdateTask,
         createEvent: handleCreateEvent,
+        addAuditEntry: handleAddAuditEntry,
         refetchData,
       }}
     >
