@@ -23,20 +23,15 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<ReturnType<typeof generateAllMockData> | null>(null);
-  const [loading, setLoading] = useState(true);
+// Generate initial data outside of component to ensure it's available immediately
+const initialData = generateAllMockData();
 
-  // Initialize mock data once on mount
-  useEffect(() => {
-    const mockData = generateAllMockData();
-    setData(mockData);
-    setLoading(false);
-  }, []);
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const [data, setData] = useState<ReturnType<typeof generateAllMockData>>(initialData);
+  const [loading, setLoading] = useState(false);
 
   const updateTask = useCallback((id: string, updates: Partial<Types.Task>) => {
     setData((prev) => {
-      if (!prev) return prev;
       return {
         ...prev,
         tasks: prev.tasks.map((task) =>
@@ -48,7 +43,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const updateEvent = useCallback((id: string, updates: Partial<Types.Event>) => {
     setData((prev) => {
-      if (!prev) return prev;
       return {
         ...prev,
         events: prev.events.map((event) =>
@@ -60,7 +54,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const addAudit = useCallback((audit: Types.Audit) => {
     setData((prev) => {
-      if (!prev) return prev;
       return {
         ...prev,
         audits: [...prev.audits, audit],
@@ -70,7 +63,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const addNotification = useCallback((notification: Types.Notification) => {
     setData((prev) => {
-      if (!prev) return prev;
       return {
         ...prev,
         notifications: [...prev.notifications, notification],
@@ -80,7 +72,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const markNotificationRead = useCallback((id: string) => {
     setData((prev) => {
-      if (!prev) return prev;
       return {
         ...prev,
         notifications: prev.notifications.map((notif) =>
@@ -89,10 +80,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       };
     });
   }, []);
-
-  if (!data) {
-    return <>{children}</>;
-  }
 
   return (
     <DataContext.Provider
