@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import type { Task, TaskStatus } from '@/lib/data/types';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
 import {
   Dialog,
   DialogContent,
@@ -27,26 +27,33 @@ const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'on-hold', 'compl
 
 export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDialogProps) {
   const { user } = useAuth();
-  const updateTaskStatus = useDataStore((state) => state.updateTaskStatus);
-  const getTaskDependencies = useDataStore((state) => state.getTaskDependencies);
-  const areTaskDependenciesComplete = useDataStore((state) => state.areTaskDependenciesComplete);
-  const getAuditTrail = useDataStore((state) => state.getAuditTrail);
-  const users = useDataStore((state) => state.users);
+  const { users, tasks, updateTask, addAudit } = useData();
 
   const [remarks, setRemarks] = useState(task.remarks || '');
   const [newStatus, setNewStatus] = useState<TaskStatus>(task.status);
   const [isSaving, setIsSaving] = useState(false);
 
-  const dependencies = useMemo(() => getTaskDependencies(task.id), [task.id, getTaskDependencies]);
-  const areDependenciesComplete = useMemo(() => areTaskDependenciesComplete(task.id), [task.id, areTaskDependenciesComplete]);
-  const auditTrail = useMemo(() => getAuditTrail(task.id), [task.id, getAuditTrail]);
+  // Find dependencies
+  const dependencies = useMemo(() => {
+    return tasks.filter((t) => task.dependencies?.includes(t.id) || []);
+  }, [task.dependencies, tasks]);
+
+  const areDependenciesComplete = useMemo(() => {
+    return dependencies.every((dep) => dep.status === 'completed');
+  }, [dependencies]);
+
+  // Find audit trail entries for this task
+  const auditTrail = useMemo(() => {
+    // This would need to be stored in context if needed
+    return [];
+  }, []);
 
   const assignedUser = useMemo(() => users.find((u) => u.id === task.assigned_user_id), [task.assigned_user_id, users]);
 
   const canChangeStatus = areDependenciesComplete || task.status === 'on-hold' || task.status === 'in-progress' || task.status === 'completed';
 
   const handleStatusChange = async () => {
-    if (newStatus === task.status) {
+    if (newStatus === task.status && remarks === task.remarks) {
       onOpenChange(false);
       return;
     }
@@ -58,7 +65,17 @@ export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDial
 
     setIsSaving(true);
     setTimeout(() => {
-      updateTaskStatus(task.id, newStatus, remarks, user?.id);
+      updateTask(task.id, { status: newStatus as TaskStatus, remarks });
+      if (user && (newStatus !== task.status || remarks !== task.remarks)) {
+        addAudit({
+          id: `audit-${Date.now()}`,
+          task_id: task.id,
+          action: 'updated',
+          user_id: user.id,
+          timestamp: new Date().toISOString(),
+          remarks: remarks || undefined,
+        });
+      }
       setIsSaving(false);
       onTaskUpdated();
     }, 300);

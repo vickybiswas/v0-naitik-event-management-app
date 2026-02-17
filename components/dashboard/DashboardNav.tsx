@@ -4,13 +4,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
+import { useMemo } from 'react';
 import { Calendar, LogOut, Bell } from 'lucide-react';
 
 export function DashboardNav() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const unreadNotifications = useDataStore((state) => (user ? state.getUnreadNotifications(user.id) : []));
+  const { notifications } = useData();
+
+  const unreadNotifications = useMemo(() => 
+    user ? notifications.filter(n => !n.read && n.user_id === user.id) : []
+  , [user, notifications]);
 
   const handleLogout = () => {
     logout();

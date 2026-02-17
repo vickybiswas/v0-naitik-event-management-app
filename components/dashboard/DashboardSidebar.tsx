@@ -3,14 +3,20 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
+import { useMemo } from 'react';
 import { LayoutGrid, KanbanSquare, Settings, Users, BarChart3, Archive } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const userRole = user ? useDataStore((state) => state.getUserRole(user.id)) : null;
+  const { roles } = useData();
+
+  const userRole = useMemo(() => 
+    user && roles ? roles.find(r => r.id === user.role_id) : null
+  , [user, roles]);
+
   const isAdmin = userRole?.access_level === 'global';
 
   const mainNavItems = [

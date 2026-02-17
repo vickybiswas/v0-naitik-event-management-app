@@ -1,7 +1,8 @@
 'use client';
 
 import type { Task } from '@/lib/data/types';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
+import { useMemo } from 'react';
 import { ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface TaskCardProps {
@@ -10,13 +11,18 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, onClick }: TaskCardProps) {
-  const user = useDataStore((state) =>
-    state.users.find((u) => u.id === task.assigned_user_id)
-  );
+  const { users, tasks } = useData();
 
-  const areDependenciesComplete = useDataStore((state) =>
-    state.areTaskDependenciesComplete(task.id)
-  );
+  const user = useMemo(() =>
+    users.find((u) => u.id === task.assigned_user_id)
+  , [users, task.assigned_user_id]);
+
+  const areDependenciesComplete = useMemo(() => {
+    if (!task.dependencies || task.dependencies.length === 0) return true;
+    return task.dependencies.every(depId => 
+      tasks.find(t => t.id === depId)?.status === 'completed'
+    );
+  }, [task.dependencies, tasks]);
 
   const getPriorityColor = (priority?: string) => {
     switch (priority) {
@@ -60,7 +66,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             </span>
           )}
 
-          {task.dependencies.length > 0 && !areDependenciesComplete && (
+          {task.dependencies && task.dependencies.length > 0 && !areDependenciesComplete && (
             <span className="text-xs flex items-center gap-1 text-amber-600 dark:text-amber-400">
               <AlertCircle className="w-3 h-3" />
               Blocked
