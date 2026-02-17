@@ -77,7 +77,7 @@ export default function WorkflowsPage() {
                         <div className="flex flex-wrap gap-2">
                           {workflow.dag_definition.nodes.map((node) => (
                             <div key={node.id} className="px-3 py-1 bg-primary/10 text-primary rounded text-xs font-semibold">
-                              {node.name}
+                              {node.task_name}
                             </div>
                           ))}
                         </div>
