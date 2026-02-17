@@ -22,7 +22,7 @@ export default function AuditTrailPage() {
     let result = audits.filter((audit) =>
       audit.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       audit.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      audit.remarks.toLowerCase().includes(searchTerm.toLowerCase())
+      (audit.remarks?.toLowerCase() || '').includes(searchTerm.toLowerCase())
     );
 
     return result.sort((a, b) => {
