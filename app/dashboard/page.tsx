@@ -118,9 +118,9 @@ export default function DashboardPage() {
                   >
                     <div>
                       <p className="font-semibold text-foreground">{event.name}</p>
-                      <p className="text-sm text-foreground/60">{event.type}</p>
+                      <p className="text-sm text-foreground/60 line-clamp-1">{event.description || 'No description'}</p>
                     </div>
-                    <span className="px-3 py-1 text-xs font-medium bg-primary/20 text-primary rounded-full">
+                    <span className="px-3 py-1 text-xs font-medium bg-primary/20 text-primary rounded-full capitalize">
                       {event.status}
                     </span>
                   </div>
