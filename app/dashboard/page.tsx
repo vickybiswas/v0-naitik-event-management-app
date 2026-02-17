@@ -154,7 +154,7 @@ export default function DashboardPage() {
                       className={`px-3 py-1 text-xs font-medium rounded-full ${
                         task.status === 'completed'
                           ? 'bg-green-500/20 text-green-700 dark:text-green-400'
-                          : task.status === 'in_progress'
+                          : task.status === 'in-progress'
                           ? 'bg-accent/20 text-accent'
                           : 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400'
                       }`}
