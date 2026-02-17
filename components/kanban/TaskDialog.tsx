@@ -23,8 +23,8 @@ interface TaskDialogProps {
   onTaskUpdated: () => void;
 }
 
-type TaskStatus = 'pending' | 'in-progress' | 'on-hold' | 'completed';
-const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'on-hold', 'completed'];
+type TaskStatus = 'pending' | 'in-progress' | 'on-hold' | 'completed' | 'cancelled';
+const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'on-hold', 'completed', 'cancelled'];
 
 export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDialogProps) {
   const { user } = useAuth();
