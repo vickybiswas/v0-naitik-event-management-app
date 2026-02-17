@@ -1,51 +1,54 @@
-/**
- * Authentication Context - Client-side auth simulation
- * Manages login state, user session, and role-based redirects
- */
-
 'use client';
 
-import { createContext, useContext, useEffect, ReactNode } from 'react';
-import { useDataStore } from '@/lib/data/dataStore';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { User } from '@/lib/data/types';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (userId: string) => void;
+  login: (userId: string, userData: User) => void;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const currentUserId = useDataStore((state) => state.currentUserId);
-  const users = useDataStore((state) => state.users);
-  const isInitialized = useDataStore((state) => state.isInitialized);
-  const setCurrentUser = useDataStore((state) => state.setCurrentUser);
-  const initialize = useDataStore((state) => state.initialize);
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize data store on mount
+  // Initialize from localStorage
   useEffect(() => {
-    if (!isInitialized) {
-      initialize();
+    const savedUserId = localStorage.getItem('naitik_user_id');
+    const savedUser = localStorage.getItem('naitik_user_data');
+    
+    if (savedUserId && savedUser) {
+      try {
+        const userData = JSON.parse(savedUser);
+        setUser(userData);
+      } catch (e) {
+        console.error('Failed to load user from localStorage', e);
+      }
     }
-  }, [isInitialized, initialize]);
+    
+    setIsLoading(false);
+  }, []);
 
-  const user = currentUserId ? users.find((u) => u.id === currentUserId) || null : null;
-
-  const handleLogin = (userId: string) => {
-    setCurrentUser(userId);
+  const handleLogin = (userId: string, userData: User) => {
+    setUser(userData);
+    localStorage.setItem('naitik_user_id', userId);
+    localStorage.setItem('naitik_user_data', JSON.stringify(userData));
   };
 
   const handleLogout = () => {
-    setCurrentUser('');
+    setUser(null);
+    localStorage.removeItem('naitik_user_id');
+    localStorage.removeItem('naitik_user_data');
   };
 
   const value: AuthContextType = {
     user,
-    isLoading: !isInitialized,
+    isLoading,
     isAuthenticated: !!user,
     login: handleLogin,
     logout: handleLogout,

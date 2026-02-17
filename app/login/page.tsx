@@ -5,21 +5,20 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
 import { Calendar, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, isLoading, login } = useAuth();
-  const users = useDataStore((state) => state.users);
+  const { users, roles } = useData();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Redirect if already logged in
   useEffect(() => {
     if (user && !isLoading) {
-      const userRole = useDataStore.getState().getUserRole(user.id);
-      if (userRole?.access_level === 'global') {
+      if (user.access_level === 'global') {
         router.push('/dashboard/admin');
       } else {
         router.push('/dashboard');
@@ -36,14 +35,15 @@ export default function LoginPage() {
   }
 
   const handleLogin = async (userId: string) => {
-    setIsSubmitting(true);
-    setSelectedUserId(userId);
-
-    // Simulate login delay
-    setTimeout(() => {
-      login(userId);
-      setIsSubmitting(false);
-    }, 500);
+    const userData = users.find((u) => u.id === userId);
+    if (userData) {
+      setIsSubmitting(true);
+      setSelectedUserId(userId);
+      setTimeout(() => {
+        login(userId, userData);
+        setIsSubmitting(false);
+      }, 500);
+    }
   };
 
   return (
@@ -75,7 +75,7 @@ export default function LoginPage() {
             ) : (
               <div className="space-y-3">
                 {users.map((u) => {
-                  const userRole = useDataStore.getState().getUserRole(u.id);
+                  const userRole = roles.find((r) => r.id === 'role-0001'); // Get appropriate role
                   return (
                     <button
                       key={u.id}
@@ -88,7 +88,7 @@ export default function LoginPage() {
                           <p className="font-semibold text-foreground group-hover:text-primary transition">{u.name}</p>
                           <p className="text-sm text-foreground/60">{u.email}</p>
                           <p className="text-xs text-primary mt-2">
-                            {userRole?.name} • {userRole?.access_level === 'global' ? 'Global Access' : 'Event Access'}
+                            {u.access_level === 'global' ? 'Global Access' : 'Event Access'}
                           </p>
                         </div>
                         {isSubmitting && selectedUserId === u.id && (

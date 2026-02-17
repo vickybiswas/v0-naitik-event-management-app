@@ -2,14 +2,13 @@
 
 import { useMemo } from 'react';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart3, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const tasks = useDataStore((state) => state.tasks);
-  const events = useDataStore((state) => state.events);
+  const { tasks, events } = useData();
 
   // Calculate stats for current user
   const stats = useMemo(() => {
@@ -18,7 +17,7 @@ export default function DashboardPage() {
     const userTasks = tasks.filter((t) => t.assigned_user_id === user.id);
     return {
       total: userTasks.length,
-      inProgress: userTasks.filter((t) => t.status === 'in-progress').length,
+      inProgress: userTasks.filter((t) => t.status === 'in_progress').length,
       completed: userTasks.filter((t) => t.status === 'completed').length,
       pending: userTasks.filter((t) => t.status === 'pending').length,
     };
@@ -29,13 +28,13 @@ export default function DashboardPage() {
     if (!user) return [];
     return tasks
       .filter((t) => t.assigned_user_id === user.id)
-      .sort((a, b) => new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime())
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 5);
   }, [user, tasks]);
 
   // Active events
   const activeEvents = useMemo(() => {
-    return events.filter((e) => e.status !== 'completed' && e.status !== 'cancelled').slice(0, 5);
+    return events.filter((e) => e.status !== 'completed').slice(0, 5);
   }, [events]);
 
   return (
@@ -48,126 +47,124 @@ export default function DashboardPage() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
-              <BarChart3 className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70">Total Tasks</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.total}</div>
-              <p className="text-xs text-muted-foreground mt-1">Assigned to you</p>
+              <div className="text-2xl font-bold text-foreground">{stats.total}</div>
+              <p className="text-xs text-foreground/60 mt-1">Assigned to you</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-              <Clock className="w-4 h-4 text-blue-500" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-accent" />
+                In Progress
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.inProgress}</div>
-              <p className="text-xs text-muted-foreground mt-1">Currently working</p>
+              <div className="text-2xl font-bold text-accent">{stats.inProgress}</div>
+              <p className="text-xs text-foreground/60 mt-1">Currently working on</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Completed</CardTitle>
-              <CheckCircle2 className="w-4 h-4 text-green-500" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-green-500" />
+                Completed
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.completed}</div>
-              <p className="text-xs text-muted-foreground mt-1">Finished tasks</p>
+              <div className="text-2xl font-bold text-green-500">{stats.completed}</div>
+              <p className="text-xs text-foreground/60 mt-1">Finished tasks</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <AlertCircle className="w-4 h-4 text-amber-500" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-yellow-500" />
+                Pending
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.pending}</div>
-              <p className="text-xs text-muted-foreground mt-1">To be started</p>
+              <div className="text-2xl font-bold text-yellow-500">{stats.pending}</div>
+              <p className="text-xs text-foreground/60 mt-1">Not started</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Recent Tasks & Active Events */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Tasks */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Tasks</CardTitle>
-              <CardDescription>Your latest assigned tasks</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {recentTasks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No tasks assigned yet</p>
-                ) : (
-                  recentTasks.map((task) => (
-                    <div key={task.id} className="flex items-start justify-between p-3 bg-background rounded-lg border border-border hover:border-primary/50 transition">
-                      <div className="space-y-1 flex-1">
-                        <p className="font-semibold text-sm text-foreground">{task.name}</p>
-                        <p className="text-xs text-foreground/60">{task.description}</p>
-                      </div>
-                      <span
-                        className={`text-xs font-semibold px-2 py-1 rounded ${
-                          task.status === 'completed'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                            : task.status === 'in-progress'
-                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                              : task.status === 'pending'
-                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
-                                : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
-                        }`}
-                      >
-                        {task.status}
-                      </span>
+        {/* Active Events */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Active Events</CardTitle>
+            <CardDescription>Events currently in progress</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {activeEvents.length === 0 ? (
+                <p className="text-foreground/60 text-sm">No active events</p>
+              ) : (
+                activeEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-card/50 transition"
+                  >
+                    <div>
+                      <p className="font-semibold text-foreground">{event.name}</p>
+                      <p className="text-sm text-foreground/60">{event.type}</p>
                     </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                    <span className="px-3 py-1 text-xs font-medium bg-primary/20 text-primary rounded-full">
+                      {event.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Active Events */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Active Events</CardTitle>
-              <CardDescription>Events currently in progress</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {activeEvents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No active events</p>
-                ) : (
-                  activeEvents.map((event) => (
-                    <div key={event.id} className="flex items-start justify-between p-3 bg-background rounded-lg border border-border hover:border-primary/50 transition">
-                      <div className="space-y-1 flex-1">
-                        <p className="font-semibold text-sm text-foreground">{event.name}</p>
-                        <p className="text-xs text-foreground/60">{event.description}</p>
-                      </div>
-                      <span
-                        className={`text-xs font-semibold px-2 py-1 rounded ${
-                          event.status === 'in-progress'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                            : event.status === 'planning'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
-                              : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
-                        }`}
-                      >
-                        {event.status}
-                      </span>
+        {/* Recent Tasks */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Tasks</CardTitle>
+            <CardDescription>Your latest assigned tasks</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {recentTasks.length === 0 ? (
+                <p className="text-foreground/60 text-sm">No tasks assigned yet</p>
+              ) : (
+                recentTasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-card/50 transition"
+                  >
+                    <div>
+                      <p className="font-semibold text-foreground">{task.name}</p>
+                      <p className="text-sm text-foreground/60">{task.remarks}</p>
                     </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                    <span
+                      className={`px-3 py-1 text-xs font-medium rounded-full ${
+                        task.status === 'completed'
+                          ? 'bg-green-500/20 text-green-700 dark:text-green-400'
+                          : task.status === 'in_progress'
+                          ? 'bg-accent/20 text-accent'
+                          : 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400'
+                      }`}
+                    >
+                      {task.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

@@ -1,30 +1,30 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useState, useMemo } from 'react';
+import { useData } from '@/lib/data/dataContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { TaskCard } from '@/components/kanban/TaskCard';
-import { TaskDialog } from '@/components/kanban/TaskDialog';
-import type { Task, TaskStatus } from '@/lib/data/types';
 
-const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'on-hold', 'completed'];
+const statusOrder = ['pending', 'in_progress', 'completed', 'blocked'];
+const statusColors = {
+  pending: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400',
+  in_progress: 'bg-blue-500/20 text-blue-700 dark:text-blue-400',
+  completed: 'bg-green-500/20 text-green-700 dark:text-green-400',
+  blocked: 'bg-red-500/20 text-red-700 dark:text-red-400',
+};
 
 export default function KanbanBoardPage() {
-  const { user } = useAuth();
-  const tasks = useDataStore((state) => state.tasks);
-  const events = useDataStore((state) => state.events);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [showDialog, setShowDialog] = useState(false);
+  const { tasks, events, updateTask } = useData();
+  const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
+  const [remarks, setRemarks] = useState('');
 
   // Get active events
   const activeEvents = useMemo(() => {
-    return events.filter((e) => e.status !== 'completed' && e.status !== 'cancelled');
+    return events.filter((e) => e.status !== 'completed');
   }, [events]);
 
-  // Set default event
+  // Set default event on load
   useMemo(() => {
     if (!selectedEventId && activeEvents.length > 0) {
       setSelectedEventId(activeEvents[0].id);
@@ -38,18 +38,26 @@ export default function KanbanBoardPage() {
 
   // Group tasks by status
   const tasksByStatus = useMemo(() => {
-    return TASK_STATUSES.reduce(
+    return statusOrder.reduce(
       (acc, status) => {
         acc[status] = eventTasks.filter((t) => t.status === status);
         return acc;
       },
-      {} as Record<TaskStatus, Task[]>
+      {} as Record<string, typeof eventTasks>
     );
   }, [eventTasks]);
 
-  const handleTaskClick = (task: Task) => {
-    setSelectedTask(task);
-    setShowDialog(true);
+  const selectedTaskData = tasks.find((t) => t.id === selectedTask);
+
+  const handleStatusChange = (newStatus: string) => {
+    if (selectedTask) {
+      updateTask(selectedTask, {
+        status: newStatus as any,
+        remarks: remarks || 'Status updated',
+      });
+      setSelectedTask(null);
+      setRemarks('');
+    }
   };
 
   return (
@@ -57,14 +65,15 @@ export default function KanbanBoardPage() {
       <div className="p-8 space-y-6 max-w-full">
         {/* Header */}
         <div className="space-y-4">
-          <h1 className="text-3xl font-bold text-foreground">Kanban Board</h1>
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-sm text-foreground/60">Event:</span>
+          <h1 className="text-3xl font-bold text-foreground">Task Kanban Board</h1>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-foreground/60">Filter by Event:</span>
             <select
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-border bg-background text-foreground hover:border-primary/50 transition"
+              className="px-3 py-2 rounded-lg border border-border bg-background text-foreground"
             >
+              <option value="">All Events</option>
               {activeEvents.map((event) => (
                 <option key={event.id} value={event.id}>
                   {event.name}
@@ -74,49 +83,100 @@ export default function KanbanBoardPage() {
           </div>
         </div>
 
-        {/* Kanban Board */}
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-6 min-w-max">
-            {TASK_STATUSES.map((status) => (
-              <div key={status} className="w-80 space-y-4">
-                {/* Column Header */}
-                <div className="flex items-center justify-between">
-                  <h2 className="font-semibold text-foreground capitalize">{status.replace('-', ' ')}</h2>
-                  <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded">
-                    {tasksByStatus[status].length}
-                  </span>
-                </div>
-
-                {/* Tasks Container */}
-                <div className="bg-muted/30 rounded-lg p-4 min-h-96 space-y-3 border border-border">
-                  {tasksByStatus[status].length === 0 ? (
-                    <p className="text-xs text-muted-foreground text-center py-8">No tasks</p>
-                  ) : (
-                    tasksByStatus[status].map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        onClick={() => handleTaskClick(task)}
-                      />
-                    ))
-                  )}
-                </div>
+        {/* Kanban Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto pb-4">
+          {statusOrder.map((status) => (
+            <div key={status} className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-foreground capitalize">{status.replace('_', ' ')}</h2>
+                <span className="px-2 py-1 text-xs bg-muted text-foreground/70 rounded">{tasksByStatus[status].length}</span>
               </div>
-            ))}
-          </div>
+
+              <div className="space-y-3 min-h-96 p-4 bg-muted/30 rounded-lg border border-border">
+                {tasksByStatus[status].length === 0 ? (
+                  <div className="flex items-center justify-center h-32 text-foreground/40">
+                    <p className="text-sm">No tasks</p>
+                  </div>
+                ) : (
+                  tasksByStatus[status].map((task) => {
+                    const event = events.find((e) => e.id === task.event_id);
+                    return (
+                      <Card
+                        key={task.id}
+                        className="cursor-pointer hover:shadow-md transition border-l-4 border-l-primary"
+                        onClick={() => setSelectedTask(task.id)}
+                      >
+                        <CardContent className="p-4 space-y-2">
+                          <p className="font-semibold text-foreground text-sm">{task.name}</p>
+                          <p className="text-xs text-foreground/60">{event?.name || 'Unknown Event'}</p>
+                          <div className="flex items-center justify-between pt-2">
+                            <span
+                              className={`px-2 py-0.5 text-xs font-medium rounded capitalize ${statusColors[status as keyof typeof statusColors]}`}
+                            >
+                              {task.status}
+                            </span>
+                            {task.dependencies.length > 0 && (
+                              <span className="text-xs text-foreground/50">Dependencies: {task.dependencies.length}</span>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Task Details Dialog */}
-        {selectedTask && (
-          <TaskDialog
-            task={selectedTask}
-            open={showDialog}
-            onOpenChange={setShowDialog}
-            onTaskUpdated={() => {
-              setSelectedTask(null);
-              setShowDialog(false);
-            }}
-          />
+        {/* Task Details Panel */}
+        {selectedTask && selectedTaskData && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Task Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-sm text-foreground/60">Task Name</p>
+                <p className="font-semibold text-foreground">{selectedTaskData.name}</p>
+              </div>
+              <div>
+                <p className="text-sm text-foreground/60">Current Remarks</p>
+                <p className="text-foreground">{selectedTaskData.remarks}</p>
+              </div>
+              <div>
+                <label className="text-sm text-foreground/60">Update Remarks</label>
+                <input
+                  type="text"
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="Add remarks for status update"
+                  className="w-full px-3 py-2 mt-1 rounded-lg border border-border bg-background text-foreground placeholder:text-foreground/40"
+                />
+              </div>
+              <div className="space-y-2 pt-4 border-t border-border">
+                <p className="text-sm text-foreground/60">Change Status To</p>
+                <div className="flex flex-wrap gap-2">
+                  {statusOrder
+                    .filter((s) => s !== selectedTaskData.status)
+                    .map((status) => (
+                      <Button
+                        key={status}
+                        size="sm"
+                        onClick={() => handleStatusChange(status)}
+                        variant="outline"
+                        className="capitalize"
+                      >
+                        Move to {status.replace('_', ' ')}
+                      </Button>
+                    ))}
+                </div>
+              </div>
+              <Button onClick={() => setSelectedTask(null)} variant="ghost" className="w-full">
+                Close
+              </Button>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

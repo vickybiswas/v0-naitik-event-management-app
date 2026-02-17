@@ -1,21 +1,20 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, Activity } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Search, Clock, AlertCircle } from 'lucide-react';
 
 export default function AuditTrailPage() {
   const { user } = useAuth();
-  const audit = useDataStore((state) => state.audit);
-  const tasks = useDataStore((state) => state.tasks);
-  const users = useDataStore((state) => state.users);
+  const { audits, users, tasks } = useData();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Check admin access
-  const userRole = useDataStore((state) => (user ? state.getUserRole(user.id) : null));
-
-  if (userRole?.access_level !== 'global') {
+  if (user?.access_level !== 'global') {
     return (
       <div className="flex-1 overflow-auto bg-background p-8">
         <div className="flex items-center gap-4 p-6 bg-destructive/10 border border-destructive/30 rounded-lg">
@@ -29,126 +28,164 @@ export default function AuditTrailPage() {
     );
   }
 
-  // Sort audit entries by timestamp (newest first)
-  const sortedAudit = useMemo(() => {
-    return [...audit].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [audit]);
+  // Filter and sort audits
+  const filteredAudits = useMemo(() => {
+    let result = audits.filter((audit) =>
+      audit.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      audit.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      audit.remarks.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
-  const getActionColor = (action: string) => {
-    switch (action) {
-      case 'created':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-      case 'status_changed':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      case 'assigned':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
-      case 'comment_added':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
-      case 'deleted':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
+    return result.sort((a, b) => {
+      const timeA = new Date(a.timestamp).getTime();
+      const timeB = new Date(b.timestamp).getTime();
+      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
+    });
+  }, [audits, searchTerm, sortOrder]);
 
   return (
     <div className="flex-1 overflow-auto bg-background">
-      <div className="p-8 space-y-6 max-w-7xl mx-auto">
+      <div className="p-8 space-y-8 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="space-y-2">
+        <div>
           <h1 className="text-3xl font-bold text-foreground">Audit Trail</h1>
-          <p className="text-foreground/60">Complete activity log of all system changes and actions.</p>
+          <p className="text-foreground/60 mt-2">Complete activity log and system events</p>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Entries</CardTitle>
-              <Activity className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70">Total Events</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{audit.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Logged activities</p>
+              <div className="text-2xl font-bold text-foreground">{audits.length}</div>
+              <p className="text-xs text-foreground/60 mt-1">Logged activities</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Status Changes</CardTitle>
-              <Activity className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70">Active Users</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{audit.filter((a) => a.action === 'status_changed').length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Status updates</p>
+              <div className="text-2xl font-bold text-foreground">{new Set(audits.map((a) => a.user_id)).size}</div>
+              <p className="text-xs text-foreground/60 mt-1">Unique users</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Assignments</CardTitle>
-              <Activity className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70">Action Types</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{audit.filter((a) => a.action === 'assigned').length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Task assignments</p>
+              <div className="text-2xl font-bold text-foreground">{new Set(audits.map((a) => a.action)).size}</div>
+              <p className="text-xs text-foreground/60 mt-1">Unique actions</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Audit Entries Table */}
+        {/* Audit Trail Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Activity Log</CardTitle>
-            <CardDescription>Immutable record of all system actions</CardDescription>
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <CardTitle>Activity Log</CardTitle>
+                <CardDescription>Immutable record of all system activities</CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
+                  className="px-3 py-2 text-xs font-medium border border-border rounded-lg hover:bg-muted/50 transition"
+                >
+                  {sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}
+                </button>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Timestamp</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Action</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Task</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">User</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedAudit.map((entry) => {
-                    const task = tasks.find((t) => t.id === entry.task_id);
-                    const auditUser = users.find((u) => u.id === entry.user_id);
+          <CardContent className="space-y-4">
+            {/* Search Box */}
+            <div className="relative">
+              <Search className="absolute left-3 top-3 w-4 h-4 text-foreground/40" />
+              <input
+                type="text"
+                placeholder="Search by ID, action, or remarks..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-foreground/40"
+              />
+            </div>
 
-                    return (
-                      <tr key={entry.id} className="border-b border-border hover:bg-background/50 transition">
-                        <td className="py-3 px-4 text-foreground/60 text-xs whitespace-nowrap">
-                          {new Date(entry.timestamp).toLocaleString()}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-semibold capitalize ${getActionColor(entry.action)}`}>
-                            {entry.action.replace('_', ' ')}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-foreground font-semibold">
-                          {task?.name || entry.task_id}
-                        </td>
-                        <td className="py-3 px-4 text-foreground/70">
-                          {auditUser?.name || entry.user_id}
-                        </td>
-                        <td className="py-3 px-4 text-foreground/60">
-                          {entry.action === 'status_changed' && (
-                            <span>
-                              {entry.old_value} → {entry.new_value}
-                            </span>
-                          )}
-                          {entry.action === 'assigned' && <span>Assigned to {entry.new_value}</span>}
-                          {entry.remarks && <div className="text-xs mt-1">{entry.remarks}</div>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            {/* Audit Entries */}
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {filteredAudits.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-foreground/60">No audit entries found</p>
+                </div>
+              ) : (
+                filteredAudits.map((audit) => {
+                  const auditUser = users.find((u) => u.id === audit.user_id);
+                  const task = tasks.find((t) => t.id === audit.task_id);
+
+                  return (
+                    <div
+                      key={audit.id}
+                      className="p-4 border border-border rounded-lg hover:bg-muted/30 transition space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 space-y-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="text-xs">
+                              {audit.id}
+                            </Badge>
+                            <Badge
+                              className={`text-xs capitalize ${
+                                audit.action.includes('update')
+                                  ? 'bg-blue-500/20 text-blue-700 dark:text-blue-400'
+                                  : audit.action.includes('create')
+                                  ? 'bg-green-500/20 text-green-700 dark:text-green-400'
+                                  : audit.action.includes('delete')
+                                  ? 'bg-red-500/20 text-red-700 dark:text-red-400'
+                                  : 'bg-primary/20 text-primary'
+                              }`}
+                            >
+                              {audit.action}
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                              <p className="text-foreground/60 text-xs">User</p>
+                              <p className="font-semibold text-foreground">{auditUser?.name || 'Unknown'}</p>
+                            </div>
+                            <div>
+                              <p className="text-foreground/60 text-xs">Task</p>
+                              <p className="font-semibold text-foreground">{task?.name || audit.task_id}</p>
+                            </div>
+                            <div>
+                              <p className="text-foreground/60 text-xs">Timestamp</p>
+                              <p className="font-semibold text-foreground">
+                                {new Date(audit.timestamp).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div>
+                            <p className="text-foreground/60 text-xs">Remarks</p>
+                            <p className="text-foreground text-sm">{audit.remarks}</p>
+                          </div>
+                        </div>
+                        <Clock className="w-4 h-4 text-foreground/40 flex-shrink-0 mt-1" />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="text-xs text-foreground/60 pt-4 border-t border-border">
+              Showing {filteredAudits.length} of {audits.length} entries
             </div>
           </CardContent>
         </Card>

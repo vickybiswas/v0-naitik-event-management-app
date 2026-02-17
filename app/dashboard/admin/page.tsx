@@ -1,21 +1,16 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/authContext';
-import { useDataStore } from '@/lib/data/dataStore';
+import { useData } from '@/lib/data/dataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, FileText, Activity, AlertCircle } from 'lucide-react';
+import { Users, Lock, CheckSquare, BarChart3, AlertCircle } from 'lucide-react';
 
-export default function AdminDashboardPage() {
+export default function AdminPage() {
   const { user } = useAuth();
-  const users = useDataStore((state) => state.users);
-  const roles = useDataStore((state) => state.roles);
-  const events = useDataStore((state) => state.events);
-  const tasks = useDataStore((state) => state.tasks);
+  const { users, roles, permissions, tasks, events, audits } = useData();
 
   // Check admin access
-  const userRole = useDataStore((state) => (user ? state.getUserRole(user.id) : null));
-  
-  if (userRole?.access_level !== 'global') {
+  if (user?.access_level !== 'global') {
     return (
       <div className="flex-1 overflow-auto bg-background p-8">
         <div className="flex items-center gap-4 p-6 bg-destructive/10 border border-destructive/30 rounded-lg">
@@ -35,61 +30,69 @@ export default function AdminDashboardPage() {
         {/* Header */}
         <div>
           <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
-          <p className="text-foreground/60 mt-2">Manage users, roles, and system configuration.</p>
+          <p className="text-foreground/60 mt-2">System overview and management</p>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {/* Key Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-              <Users className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" />
+                Total Users
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{users.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">System users</p>
+              <div className="text-2xl font-bold text-foreground">{users.length}</div>
+              <p className="text-xs text-foreground/60 mt-1">System users</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Roles</CardTitle>
-              <FileText className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <Lock className="w-4 h-4 text-accent" />
+                Roles
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{roles.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Defined roles</p>
+              <div className="text-2xl font-bold text-foreground">{roles.length}</div>
+              <p className="text-xs text-foreground/60 mt-1">Role definitions</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Events</CardTitle>
-              <Activity className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <CheckSquare className="w-4 h-4 text-green-500" />
+                Tasks
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{events.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Created events</p>
+              <div className="text-2xl font-bold text-foreground">{tasks.length}</div>
+              <p className="text-xs text-foreground/60 mt-1">Total tasks</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
-              <FileText className="w-4 h-4 text-muted-foreground" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-foreground/70 flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-yellow-500" />
+                Audit Logs
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{tasks.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">System tasks</p>
+              <div className="text-2xl font-bold text-foreground">{audits.length}</div>
+              <p className="text-xs text-foreground/60 mt-1">Total entries</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Users Table */}
+        {/* Users Section */}
         <Card>
           <CardHeader>
             <CardTitle>System Users</CardTitle>
-            <CardDescription>All registered users and their roles</CardDescription>
+            <CardDescription>All users in the system</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -98,25 +101,23 @@ export default function AdminDashboardPage() {
                   <tr className="border-b border-border">
                     <th className="text-left py-2 px-4 font-semibold text-foreground">Name</th>
                     <th className="text-left py-2 px-4 font-semibold text-foreground">Email</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Role</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Created</th>
+                    <th className="text-left py-2 px-4 font-semibold text-foreground">Access Level</th>
+                    <th className="text-left py-2 px-4 font-semibold text-foreground">Tasks</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((u) => {
-                    const role = useDataStore.getState().getUserRole(u.id);
+                    const userTasks = tasks.filter((t) => t.assigned_user_id === u.id).length;
                     return (
                       <tr key={u.id} className="border-b border-border hover:bg-background/50 transition">
                         <td className="py-3 px-4 text-foreground font-semibold">{u.name}</td>
                         <td className="py-3 px-4 text-foreground/70">{u.email}</td>
                         <td className="py-3 px-4">
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary">
-                            {role?.name}
+                          <span className="px-3 py-1 text-xs font-medium bg-primary/20 text-primary rounded-full capitalize">
+                            {u.access_level}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-foreground/60 text-xs">
-                          {new Date(u.created_at).toLocaleDateString()}
-                        </td>
+                        <td className="py-3 px-4 text-foreground/70 font-semibold">{userTasks}</td>
                       </tr>
                     );
                   })}
@@ -126,38 +127,55 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Roles Table */}
+        {/* Roles Section */}
         <Card>
           <CardHeader>
-            <CardTitle>System Roles</CardTitle>
-            <CardDescription>All configured roles and their access levels</CardDescription>
+            <CardTitle>Role Definitions</CardTitle>
+            <CardDescription>System roles and permissions</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Role Name</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Access Level</th>
-                    <th className="text-left py-2 px-4 font-semibold text-foreground">Permissions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {roles.map((role) => (
-                    <tr key={role.id} className="border-b border-border hover:bg-background/50 transition">
-                      <td className="py-3 px-4 text-foreground font-semibold">{role.name}</td>
-                      <td className="py-3 px-4">
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-secondary/20 text-secondary-foreground">
-                          {role.access_level}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {roles.map((role) => (
+                <div key={role.id} className="p-4 border border-border rounded-lg">
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <p className="font-semibold text-foreground">{role.name}</p>
+                      <p className="text-xs text-foreground/60 mt-1 capitalize">{role.access_level} access</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2 pt-3 border-t border-border">
+                    <p className="text-xs text-foreground/60">Permissions:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {role.permissions.slice(0, 3).map((permId) => (
+                        <span key={permId} className="px-2 py-1 text-xs bg-primary/10 text-primary rounded">
+                          {permId}
                         </span>
-                      </td>
-                      <td className="py-3 px-4 text-foreground/70 text-xs">
-                        {role.permissions.length} permissions
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      ))}
+                      {role.permissions.length > 3 && (
+                        <span className="px-2 py-1 text-xs text-foreground/60">+{role.permissions.length - 3} more</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Permissions Reference */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Permissions</CardTitle>
+            <CardDescription>Available system permissions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {permissions.map((perm) => (
+                <div key={perm.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
+                  <span className="font-semibold text-foreground text-sm">{perm.action}</span>
+                  <span className="text-xs text-foreground/60">{perm.resource}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
