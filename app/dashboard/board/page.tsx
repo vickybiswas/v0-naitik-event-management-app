@@ -118,7 +118,7 @@ export default function KanbanBoardPage() {
                   <span className="px-2 py-1 text-xs bg-muted text-foreground/70 rounded">{tasksByStatus[status].length}</span>
                 </div>
 
-                <Droppable droppableId={status}>
+                <Droppable droppableId={status} isDropDisabled={false}>
                   {(provided, snapshot) => (
                     <div
                       ref={provided.innerRef}
