@@ -86,6 +86,7 @@ export default function KanbanBoardPage() {
   };
 
   return (
+    <>
     <DragDropContext onDragEnd={handleDragEnd}>
       <div className="flex-1 overflow-auto bg-background">
         <div className="p-8 space-y-6">
@@ -174,11 +175,12 @@ export default function KanbanBoardPage() {
               </div>
             ))}
           </div>
-        </DragDropContext>
+        </div>
       </div>
+    </DragDropContext>
 
-      {/* Task Details Modal */}
-      <Dialog open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
+    {/* Task Details Modal */}
+    <Dialog open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Task Details</DialogTitle>
@@ -234,7 +236,7 @@ export default function KanbanBoardPage() {
           )}
         </DialogContent>
       </Dialog>
-      </div>
     </DragDropContext>
+    </>
   );
 }
