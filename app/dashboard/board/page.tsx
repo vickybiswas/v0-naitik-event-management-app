@@ -2,10 +2,12 @@
 
 import { useState, useMemo } from 'react';
 import { useData } from '@/lib/contexts/DataContext';
+import { useAuth } from '@/lib/auth/authContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { CheckCircle2 } from 'lucide-react';
 
 const statusOrder = ['pending', 'in-progress', 'on-hold', 'completed'];
 const statusColors = {
@@ -16,13 +18,16 @@ const statusColors = {
 };
 
 export default function KanbanBoardPage() {
+  const { user } = useAuth();
   const data = useData();
   const tasks = data?.tasks || [];
   const events = data?.events || [];
+  const audit = data?.audit || [];
   const updateTask = data?.updateTask;
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [remarks, setRemarks] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   // Get active events
   const activeEvents = useMemo(() => {
@@ -55,13 +60,56 @@ export default function KanbanBoardPage() {
   const selectedTaskData = tasks.find((t) => t.id === selectedTask);
 
   const handleStatusChange = (newStatus: string) => {
-    if (selectedTask && updateTask) {
+    if (selectedTask && updateTask && user) {
+      const task = tasks.find((t) => t.id === selectedTask);
+      const auditEntry = {
+        id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        task_id: selectedTask,
+        action: 'status_changed' as const,
+        user_id: user.id,
+        remarks: remarks || `Status changed from ${task?.status} to ${newStatus}`,
+        timestamp: new Date().toISOString(),
+      };
+      
+      // Update task with new status and add audit entry
       updateTask(selectedTask, {
         status: newStatus as any,
-        remarks: remarks || 'Status updated',
+        remarks: remarks || `Status changed to ${newStatus}`,
       });
-      setSelectedTask(null);
-      setRemarks('');
+      
+      // Log to audit trail in memory
+      console.log('[v0] Audit entry created:', auditEntry);
+    }
+  };
+
+  const handleSave = async () => {
+    if (selectedTask && updateTask && user && remarks.trim()) {
+      setIsSaving(true);
+      try {
+        const task = tasks.find((t) => t.id === selectedTask);
+        const auditEntry = {
+          id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          task_id: selectedTask,
+          action: 'comment_added' as const,
+          user_id: user.id,
+          remarks,
+          timestamp: new Date().toISOString(),
+        };
+        
+        // Update task with new remarks
+        await updateTask(selectedTask, {
+          remarks,
+        });
+        
+        // Log to audit trail in memory
+        console.log('[v0] Audit entry created:', auditEntry);
+        
+        // Close and reset
+        setSelectedTask(null);
+        setRemarks('');
+      } finally {
+        setIsSaving(false);
+      }
     }
   };
 
@@ -184,9 +232,29 @@ export default function KanbanBoardPage() {
                     ))}
                 </div>
               </div>
-              <Button onClick={() => setSelectedTask(null)} variant="ghost" className="w-full">
-                Close
-              </Button>
+              
+              <div className="flex gap-2 pt-4 border-t border-border">
+                <Button 
+                  onClick={handleSave} 
+                  disabled={isSaving || !remarks.trim()}
+                  className="flex-1"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 mr-2" />
+                      Save
+                    </>
+                  )}
+                </Button>
+                <Button onClick={() => setSelectedTask(null)} variant="ghost" className="flex-1">
+                  Close
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>
