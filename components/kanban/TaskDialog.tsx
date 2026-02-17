@@ -23,11 +23,16 @@ interface TaskDialogProps {
   onTaskUpdated: () => void;
 }
 
+type TaskStatus = 'pending' | 'in-progress' | 'on-hold' | 'completed';
 const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'on-hold', 'completed'];
 
 export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDialogProps) {
   const { user } = useAuth();
-  const { users, tasks, updateTask, addAudit } = useData();
+  const data = useData();
+  const users = data?.users || [];
+  const tasks = data?.tasks || [];
+  const updateTask = data?.updateTask;
+  const addAudit = data?.addAudit;
 
   const [remarks, setRemarks] = useState(task.remarks || '');
   const [newStatus, setNewStatus] = useState<TaskStatus>(task.status);

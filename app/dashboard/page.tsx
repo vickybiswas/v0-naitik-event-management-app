@@ -8,7 +8,9 @@ import { BarChart3, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { tasks, events } = useData();
+  const data = useData();
+  const tasks = data?.tasks || [];
+  const events = data?.events || [];
 
   // Calculate stats for current user
   const stats = useMemo(() => {

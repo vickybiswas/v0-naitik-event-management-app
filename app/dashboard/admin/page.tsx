@@ -7,7 +7,13 @@ import { Users, Lock, CheckSquare, BarChart3, AlertCircle } from 'lucide-react';
 
 export default function AdminPage() {
   const { user } = useAuth();
-  const { users, roles, permissions, tasks, events, audits } = useData();
+  const data = useData();
+  const users = data?.users || [];
+  const roles = data?.roles || [];
+  const permissions = data?.permissions || [];
+  const tasks = data?.tasks || [];
+  const events = data?.events || [];
+  const audits = data?.audits || [];
 
   // Check admin access
   if (user?.access_level !== 'global') {

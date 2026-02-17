@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { roles } = useData();
+  const data = useData();
+  const roles = data?.roles || [];
 
   const userRole = useMemo(() => 
     user && roles ? roles.find(r => r.id === user.role_id) : null

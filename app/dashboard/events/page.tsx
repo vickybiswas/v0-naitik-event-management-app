@@ -7,7 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, Users } from 'lucide-react';
 
 export default function EventsPage() {
-  const { events, tasks, users } = useData();
+  const data = useData();
+  const events = data?.events || [];
+  const tasks = data?.tasks || [];
+  const users = data?.users || [];
 
   // Calculate event stats
   const eventStats = useMemo(() => {

@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { GitBranch, Layers } from 'lucide-react';
 
 export default function WorkflowsPage() {
-  const { workflows, events } = useData();
+  const data = useData();
+  const workflows = data?.workflows || [];
+  const events = data?.events || [];
 
   return (
     <div className="flex-1 overflow-auto bg-background">

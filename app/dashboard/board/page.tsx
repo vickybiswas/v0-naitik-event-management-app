@@ -14,7 +14,10 @@ const statusColors = {
 };
 
 export default function KanbanBoardPage() {
-  const { tasks, events, updateTask } = useData();
+  const data = useData();
+  const tasks = data?.tasks || [];
+  const events = data?.events || [];
+  const updateTask = data?.updateTask;
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [remarks, setRemarks] = useState('');

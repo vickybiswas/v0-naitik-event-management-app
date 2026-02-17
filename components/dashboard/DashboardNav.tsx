@@ -11,7 +11,8 @@ import { Calendar, LogOut, Bell, Settings } from 'lucide-react';
 export function DashboardNav() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { notifications } = useData();
+  const data = useData();
+  const notifications = data?.notifications || [];
 
   const unreadNotifications = useMemo(() => 
     user ? notifications.filter(n => !n.read && n.user_id === user.id) : []

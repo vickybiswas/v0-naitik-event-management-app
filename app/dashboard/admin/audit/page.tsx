@@ -9,7 +9,10 @@ import { Search, Clock, AlertCircle } from 'lucide-react';
 
 export default function AuditTrailPage() {
   const { user } = useAuth();
-  const { audits, users, tasks } = useData();
+  const data = useData();
+  const audits = data?.audits || [];
+  const users = data?.users || [];
+  const tasks = data?.tasks || [];
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 

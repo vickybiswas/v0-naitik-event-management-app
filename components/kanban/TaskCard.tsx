@@ -11,7 +11,9 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, onClick }: TaskCardProps) {
-  const { users, tasks } = useData();
+  const data = useData();
+  const users = data?.users || [];
+  const tasks = data?.tasks || [];
 
   const user = useMemo(() =>
     users.find((u) => u.id === task.assigned_user_id)
