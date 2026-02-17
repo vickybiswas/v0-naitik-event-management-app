@@ -32,7 +32,7 @@ export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDial
   const users = data?.users || [];
   const tasks = data?.tasks || [];
   const updateTask = data?.updateTask;
-  const addAudit = data?.addAudit;
+  const addAuditEntry = data?.addAuditEntry;
 
   const [remarks, setRemarks] = useState(task.remarks || '');
   const [newStatus, setNewStatus] = useState<TaskStatus>(task.status);
@@ -71,13 +71,11 @@ export function TaskDialog({ task, open, onOpenChange, onTaskUpdated }: TaskDial
     setIsSaving(true);
     setTimeout(() => {
       updateTask(task.id, { status: newStatus as TaskStatus, remarks });
-      if (user && (newStatus !== task.status || remarks !== task.remarks)) {
-        addAudit({
-          id: `audit-${Date.now()}`,
+      if (user && (newStatus !== task.status || remarks !== task.remarks) && addAuditEntry) {
+        addAuditEntry({
           task_id: task.id,
-          action: 'updated',
+          action: 'comment_added',
           user_id: user.id,
-          timestamp: new Date().toISOString(),
           remarks: remarks || undefined,
         });
       }
