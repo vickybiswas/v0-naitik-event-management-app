@@ -10,10 +10,9 @@ export default function AdminPage() {
   const data = useData();
   const users = data?.users || [];
   const roles = data?.roles || [];
-  const permissions = data?.permissions || [];
   const tasks = data?.tasks || [];
   const events = data?.events || [];
-  const audits = data?.audits || [];
+  const audit = data?.audit || [];
 
   // Get user's role and check admin access
   const userRole = user ? roles.find((r) => r.id === user.role_id) : null;
@@ -91,7 +90,7 @@ export default function AdminPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-foreground">{audits.length}</div>
+              <div className="text-2xl font-bold text-foreground">{audit.length}</div>
               <p className="text-xs text-foreground/60 mt-1">Total entries</p>
             </CardContent>
           </Card>
@@ -171,23 +170,7 @@ export default function AdminPage() {
           </CardContent>
         </Card>
 
-        {/* Permissions Reference */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Permissions</CardTitle>
-            <CardDescription>Available system permissions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {permissions.map((perm) => (
-                <div key={perm.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
-                  <span className="font-semibold text-foreground text-sm">{perm.action}</span>
-                  <span className="text-xs text-foreground/60">{perm.resource}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+
       </div>
     </div>
   );
