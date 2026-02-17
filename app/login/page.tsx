@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/auth/authContext';
-import { dataService } from '@/lib/services/dataService';
+import { getDataService } from '@/lib/services/dataService';
 import type { User, Role } from '@/lib/types/generated';
 import { Calendar, Loader2, LogIn } from 'lucide-react';
 
@@ -26,9 +26,11 @@ export default function LoginPage() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const data = dataService.getAllData('mock');
-        setUsers(data.users);
-        setRoles(data.roles);
+        const dataService = getDataService();
+        const usersData = await dataService.getUsers();
+        const rolesData = await dataService.getRoles();
+        setUsers(usersData);
+        setRoles(rolesData);
       } catch (err) {
         console.error('Failed to load data:', err);
       } finally {
