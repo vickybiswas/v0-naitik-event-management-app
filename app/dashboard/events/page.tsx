@@ -44,9 +44,6 @@ export default function EventsPage() {
                   <div className="space-y-2 flex-1">
                     <CardTitle className="text-lg">{event.name}</CardTitle>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-xs">
-                        {event.type}
-                      </Badge>
                       <Badge
                         className={`text-xs capitalize ${
                           event.status === 'completed'

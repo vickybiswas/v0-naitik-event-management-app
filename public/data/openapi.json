@@ -453,6 +453,56 @@
         }
       }
     },
+    "/tasks/{id}": {
+      "put": {
+        "summary": "Update task",
+        "operationId": "updateTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["pending", "in-progress", "on-hold", "completed", "cancelled"]
+                  },
+                  "remarks": {
+                    "type": "string"
+                  },
+                  "assigned_user_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workflows": {
       "get": {
         "summary": "List all workflows",
@@ -530,6 +580,54 @@
                   "items": {
                     "$ref": "#/components/schemas/Audit"
                   }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create audit entry",
+        "operationId": "createAudit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["task_id", "action", "user_id"],
+                "properties": {
+                  "task_id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": ["created", "status_changed", "assigned", "comment_added", "deleted"]
+                  },
+                  "user_id": {
+                    "type": "string"
+                  },
+                  "old_value": {
+                    "type": "string"
+                  },
+                  "new_value": {
+                    "type": "string"
+                  },
+                  "remarks": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Audit entry created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Audit"
                 }
               }
             }
