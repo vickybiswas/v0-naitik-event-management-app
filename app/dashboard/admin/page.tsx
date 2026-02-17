@@ -116,13 +116,14 @@ export default function AdminPage() {
                 <tbody>
                   {users.map((u) => {
                     const userTasks = tasks.filter((t) => t.assigned_user_id === u.id).length;
+                    const userRole = roles.find((r) => r.id === u.role_id);
                     return (
                       <tr key={u.id} className="border-b border-border hover:bg-background/50 transition">
                         <td className="py-3 px-4 text-foreground font-semibold">{u.name}</td>
                         <td className="py-3 px-4 text-foreground/70">{u.email}</td>
                         <td className="py-3 px-4">
                           <span className="px-3 py-1 text-xs font-medium bg-primary/20 text-primary rounded-full capitalize">
-                            {u.access_level}
+                            {userRole?.access_level || 'Unknown'}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-foreground/70 font-semibold">{userTasks}</td>
